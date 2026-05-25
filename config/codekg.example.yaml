@@ -1,0 +1,77 @@
+# codekg configuration. Copy to ~/.config/codekg/config.yaml or pass with --config.
+# All values can be overridden by environment variables of the form CODEKG_<DOTTED_KEY>
+# (e.g. CODEKG_DATABASE_PATH) and by CLI flags (e.g. --db). Flags > env > file > defaults.
+
+database:
+  # Default: $XDG_CACHE_HOME/codekg/<repo-hash>.db (per-repo). --db overrides.
+  # path: /var/lib/codekg/codekg.db
+
+parser:
+  # Doublestar globs evaluated against repo-relative paths.
+  exclude:
+    - "vendor/**"
+    - "node_modules/**"
+    - "dist/**"
+    - "build/**"
+    - "**/*.generated.go"
+  # Files larger than this are skipped during indexing.
+  max_file_size_kb: 1024
+  # Index *_test.go files.
+  include_tests: false
+  # Store function bodies in the entities table (off by default to keep DB small).
+  include_body: false
+
+# enrichment.embedding.* is honored by codekg-vector-embeddings.
+# enrichment.llm.*        is honored by codekg-llm-enrichment.
+#
+# Convenience: if you keep a .env with EMBEDDING_URL / EMBEDDING_MODEL /
+# LLM_BASE_URL / LLM_MODEL / LLM_MAX_TOKEN / LLM_TEMPERATURE, codekg picks
+# those up automatically when the matching config / CODEKG_* env values
+# are unset. Use this when you're sharing one .env across multiple tools.
+enrichment:
+  llm:
+    # Use `openai-compatible` for HTTP APIs, or `codex-cli` to run
+    # `codex exec` locally instead of calling an LLM HTTP endpoint.
+    provider: openai-compatible
+    base_url: https://api.openai.com/v1
+    model: gpt-4o-mini
+    # API key is referenced by env var name only; never put the key itself in this file.
+    api_key_env: LLM_API_KEY
+    # For provider: codex-cli, command defaults to `codex`. Model is optional
+    # and is passed to `codex exec -m` when set.
+    # command: codex
+    max_tokens: 256
+    temperature: 0.2
+    batch_size: 1
+    max_retries: 3
+    # Optional: load the system prompt from a file. If unset, codekg uses the
+    # built-in code summarizer system prompt.
+    # system_prompt_path: ./prompts/system.txt
+    # Optional inline Go template for the user prompt. Variables:
+    # .Language .Kind .QualifiedName .Signature .DocString .Body .Summary
+    # .FilePath .StartLine .EndLine
+    # user_prompt_template: |
+    #   Language: {{.Language}}
+    #   Kind: {{.Kind}}
+    #   Qualified name: {{.QualifiedName}}
+    #   Signature: {{.Signature}}
+    #   Doc: {{.DocString}}
+    #   Body:
+    #   {{.Body}}
+  embedding:
+    provider: openai-compatible
+    base_url: https://api.openai.com/v1
+    model: text-embedding-3-small
+    # Default api_key_env is EMBEDDING_API_KEY. Override here to point at
+    # a different env var (e.g. CODEKG_EMBEDDING_API_KEY) if you prefer.
+    api_key_env: EMBEDDING_API_KEY
+    batch_size: 64
+    max_retries: 3
+  privacy:
+    # Additive with parser.exclude. Matching entities may still be indexed
+    # locally, but `codekg enrich` will not send them to an LLM provider.
+    deny_paths:
+      - "**/secrets/**"
+      - "**/*.pem"
+      - "**/*.key"
+      - "**/.env*"

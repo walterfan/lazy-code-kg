@@ -1,0 +1,30 @@
+package sample
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Greeter produces friendly greetings.
+type Greeter struct {
+	Name string
+}
+
+// Hello returns a greeting addressed to the configured name.
+func (g *Greeter) Hello() string {
+	return fmt.Sprintf("hello, %s", strings.ToUpper(g.Name))
+}
+
+// Stringer is anything with a String method.
+type Stringer interface {
+	String() string
+}
+
+// Add returns a + b.
+func Add(a, b int) int {
+	return a + b
+}
+
+const Version = "0.1.0"
+
+var DefaultName = "world"
